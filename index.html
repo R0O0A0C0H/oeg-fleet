@@ -2427,7 +2427,7 @@ function enterAdminApp(res, restorePage) {
     adminShowPage(restorePage);
   }
   loadSettings();
-  if (hasAdminPerm('crew.view')) loadPendingAccounts();
+  if (currentAdminIsRoot) loadPendingAccounts();
   if (res.mustChangePw) openChangeAdminPw(true);
 }
 
@@ -2443,7 +2443,6 @@ const ADMIN_MODULES = [
   { key: 'stock',    label: '庫存管理',         pages: ['stock'] },
   { key: 'stocklog', label: '異動紀錄',         pages: ['stock-log'], viewOnly: true },
   { key: 'settings', label: '系統設定',         pages: ['sys-settings'] },
-  { key: 'crew',     label: '船員帳號（含待審核）', pages: ['crew-pending', 'crew-accounts'] },
 ];
 // 寫入動作需要的權限（前端守門；陣列 = 任一即可）
 const ACTION_PERM = {
@@ -2454,7 +2453,8 @@ const ACTION_PERM = {
   updateRepair: 'repairs.edit', replyRepair: 'repairs.edit', closeRepair: 'repairs.edit',
   addStockItem: 'stock.edit', updateStockItem: 'stock.edit', deleteStockItem: 'stock.edit',
   batchUpdateStockItem: 'stock.edit', stockIn: 'stock.edit', stockOut: 'stock.edit', stockCount: 'stock.edit',
-  approveAccount: 'crew.edit', rejectAccount: 'crew.edit', deleteAccount: 'crew.edit', updateAccount: 'crew.edit',
+  // 帳號管理：只有總管理員
+  approveAccount: 'root', rejectAccount: 'root', deleteAccount: 'root', updateAccount: 'root', getAccounts: 'root',
   saveSettings: 'settings.edit',
   createAdmin: 'admins.edit', updateAdminPermissions: 'admins.edit', setAdminStatus: 'admins.edit',
   resetAdminPassword: 'admins.edit', deleteAdmin: 'admins.edit', setAdminLevel: 'admins.edit',
@@ -2471,6 +2471,7 @@ let _adminLoginPw = '';            // 首次強制改密碼時帶入目前密碼
 
 function hasAdminPerm(p) {
   if (Array.isArray(p)) return p.some(hasAdminPerm);
+  if (p === 'root') return currentAdminIsRoot;
   return currentAdminIsRoot || currentAdminPermissions.includes(p);
 }
 
@@ -2486,6 +2487,11 @@ function applyAdminPermissions() {
       ['admin-page-' + pg, 'aab-' + pg].forEach(id => document.getElementById(id)?.classList.toggle('ro-mode', canView && !canEdit));
       if (canView && !first) first = pg;
     });
+  });
+  // 帳號管理：船員帳號、待審核申請只有總管理員看得到；其他人只看自己的管理員帳號
+  ['crew-pending', 'crew-accounts'].forEach(pg => {
+    const nav = document.getElementById('ani-' + pg);
+    if (nav) nav.style.display = currentAdminIsRoot ? '' : 'none';
   });
   // 管理員帳號頁：每個人都能進來（至少能改自己的密碼）
   const canCreate = hasAdminPerm('admins.edit') && (currentAdmin?.level || 1) < currentAdminMaxLevel;
@@ -2907,6 +2913,7 @@ function doAdminLogout() {
 const ADMIN_PAGES = ['admin-accounts','crew-pending','crew-accounts','orders','delivery-log','repairs','stock','stock-log','sys-settings'];
 
 function adminShowPage(name) {
+  if (!currentAdminIsRoot && (name === 'crew-pending' || name === 'crew-accounts')) name = 'admin-accounts';
   try { sessionStorage.setItem('oeg_last_page', name); } catch (e) {}
   ADMIN_PAGES.forEach(p => {
     document.getElementById('admin-page-' + p)?.classList.toggle('active', p === name);
