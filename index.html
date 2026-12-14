@@ -1754,22 +1754,24 @@ async function doLogin() {
   currentUser = res.user;
   // 用登入時選的船隻覆蓋（支援多船分配）
   currentUser.vesselCode = selectedVessel;
+  saveSession('crew', { accountId: currentUser.accountId, vesselCode: selectedVessel });
   if (res.mustChangePw) { showScreen('changepw'); return; }
   enterCrewApp();
 }
 
-function enterCrewApp() {
+function enterCrewApp(restorePage) {
   _loginNoticeShown = false;
   const v = VESSELS[currentUser.vesselCode];
   document.getElementById('crew-vessel-chip').textContent = currentUser.vesselCode + ' — ' + v.en + ' ' + v.zh;
   const _rankDisp = currentUser.rank ? '／' + currentUser.rank : '';
   document.getElementById('crew-username').textContent = currentUser.nameZh + ' ' + currentUser.nameEn + _rankDisp;
-  setPageTitle(currentUser.vesselCode + ' - Vessel');
+  setPageTitle(currentUser.nameZh + (currentUser.rank ? '（' + currentUser.rank + '）' : '') + '・' + currentUser.vesselCode);
   showScreen('crew');
   buildOrderTable();
   loadSettings();
   const reporter = document.getElementById('r-reporter');
   if (reporter) reporter.value = currentUser.nameZh + ' ' + currentUser.nameEn;
+  if (restorePage && restorePage !== 'order-new' && CREW_PAGES.includes(restorePage)) crewShowPage(restorePage);
 }
 
 async function doRegister() {
@@ -1822,6 +1824,7 @@ async function doChangePassword() {
 }
 
 function doLogout() {
+  clearSession();
   clearOrderImages();
   clearRepairImages();
   setPageTitle(null);
@@ -1844,6 +1847,7 @@ function backToLogin() {
 const CREW_PAGES = ['order-new','order-history','delivery-log','stock','repair-new','repair-history'];
 
 function crewShowPage(name) {
+  try { sessionStorage.setItem('oeg_last_page', name); } catch (e) {}
   CREW_PAGES.forEach(p => {
     document.getElementById('crew-page-' + p)?.classList.toggle('active', p === name);
     const ab = document.getElementById('cab-' + p);
@@ -2398,6 +2402,14 @@ async function doAdminLogin() {
   const res = await api('adminLogin', { accountId, password });
   hideLoading();
   if (!res.success) { errEl.textContent = res.message; return; }
+  _adminLoginPw = password;
+  saveSession('admin', { accountId });
+  enterAdminApp(res);
+}
+
+// 登入或重新整理恢復時共用：套用管理員資料並進入後台
+function enterAdminApp(res, restorePage) {
+  const accountId = res.accountId;
   currentAdmin = { accountId, name: res.name || '', level: res.level || 1 };
   currentAdminPermissions = res.permissions || [];
   currentAdminIsRoot = !!res.isRoot;
@@ -2405,12 +2417,15 @@ async function doAdminLogin() {
   currentAdminMaxLevel = res.maxLevel || 4;
   if (res.levelNames) _levelNames = res.levelNames;
   if (res.levelDesc) _levelDesc = res.levelDesc;
-  _adminLoginPw = password;
   _loginNoticeShown = false;
-  document.getElementById('admin-username').textContent = accountId + '／' + currentAdminRank;
-  setPageTitle('Admin');
+  document.getElementById('admin-username').textContent = (res.name ? res.name + '（' + accountId + '）' : accountId) + '／' + currentAdminRank;
+  setPageTitle((res.name || accountId) + '（' + currentAdminRank + '）');
   showScreen('admin');
   applyAdminPermissions();
+  // 回到重新整理前的頁面（若仍有權限）
+  if (restorePage && document.getElementById('ani-' + restorePage)?.style.display !== 'none' && document.getElementById('admin-page-' + restorePage)) {
+    adminShowPage(restorePage);
+  }
   loadSettings();
   if (hasAdminPerm('crew.view')) loadPendingAccounts();
   if (res.mustChangePw) openChangeAdminPw(true);
@@ -2721,8 +2736,9 @@ async function deleteAdminAccount(accountId) {
 function openChangeAdminPw(force) {
   document.getElementById('adm-pw-force-note').style.display = force ? '' : 'none';
   document.getElementById('adm-pw-cancel').style.display = force ? 'none' : '';
-  document.getElementById('adm-pw-old').value = force ? _adminLoginPw : '';
-  document.getElementById('adm-pw-old').closest('.form-group').style.display = force ? 'none' : '';
+  const knowOld = force && !!_adminLoginPw;
+  document.getElementById('adm-pw-old').value = knowOld ? _adminLoginPw : '';
+  document.getElementById('adm-pw-old').closest('.form-group').style.display = knowOld ? 'none' : '';
   ['new-adm-pw', 'new-adm-pw2'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('modal-pw-err').textContent = '';
   openModal('modal-change-admin-pw');
@@ -2873,9 +2889,10 @@ function closeLoginNotice() {
 
 // ── 動態 title ───────────────────────────────────────────────
 function setPageTitle(suffix) {
-  document.title = suffix ? 'OEG Fleet - ' + suffix : 'OEG Fleet';
+  document.title = suffix ? suffix + '｜OEG Fleet' : 'OEG Fleet';
 }
 function doAdminLogout() {
+  clearSession();
   currentAdmin = null;
   currentAdminPermissions = [];
   currentAdminIsRoot = false;
@@ -2890,6 +2907,7 @@ function doAdminLogout() {
 const ADMIN_PAGES = ['admin-accounts','crew-pending','crew-accounts','orders','delivery-log','repairs','stock','stock-log','sys-settings'];
 
 function adminShowPage(name) {
+  try { sessionStorage.setItem('oeg_last_page', name); } catch (e) {}
   ADMIN_PAGES.forEach(p => {
     document.getElementById('admin-page-' + p)?.classList.toggle('active', p === name);
     const ab = document.getElementById('aab-' + p);
@@ -5933,8 +5951,60 @@ initLogo();
 })();
 // 初始化維護狀態（從 localStorage 讀，登入時再從 GAS 同步）
 _maintenanceOn = localStorage.getItem('oeg_maintenance') === 'on';
-if (location.search.includes('admin')) { showScreen('admin-login'); }
-else { showScreen('login'); }
+// ============================================================
+// 登入狀態保存：重新整理或重新開啟後自動恢復
+//   船員 30 天、管理員 7 天；按登出即清除
+// ============================================================
+const SESSION_KEY = 'oeg_session';
+const SESSION_TTL = { crew: 30 * 864e5, admin: 7 * 864e5 };
+
+function saveSession(type, data) {
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify({ type, ...data, exp: Date.now() + SESSION_TTL[type] })); } catch (e) {}
+}
+function clearSession() {
+  try { localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem('oeg_last_page'); } catch (e) {}
+}
+function readSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    if (!s || !s.exp || s.exp < Date.now()) { localStorage.removeItem(SESSION_KEY); return null; }
+    return s;
+  } catch (e) { return null; }
+}
+
+async function restoreSession() {
+  const sess = readSession();
+  const wantAdmin = location.search.includes('admin');
+  if (!sess) { showScreen(wantAdmin ? 'admin-login' : 'login'); return; }
+  let lastPage = '';
+  try { lastPage = sessionStorage.getItem('oeg_last_page') || ''; } catch (e) {}
+  showLoading('恢復登入中...');
+  if (sess.type === 'admin') {
+    const res = await api('adminSession', { accountId: sess.accountId });
+    hideLoading();
+    if (!res.success) {
+      if (res.offline) { showScreen('admin-login'); document.getElementById('adm-err').textContent = '無法連線，請稍後再試。'; return; }
+      clearSession(); showScreen('admin-login'); document.getElementById('adm-err').textContent = res.message || '請重新登入'; return;
+    }
+    saveSession('admin', { accountId: sess.accountId });   // 延長有效期
+    enterAdminApp(res, lastPage);
+  } else {
+    const res = await api('crewSession', { accountId: sess.accountId, vesselCode: sess.vesselCode });
+    hideLoading();
+    if (!res.success) {
+      showScreen('login');
+      if (!res.offline) clearSession();
+      document.getElementById('login-err').textContent = res.offline ? '無法連線，請稍後再試。' : (res.message || '請重新登入');
+      return;
+    }
+    currentUser = res.user;
+    selectedVessel = sess.vesselCode;
+    saveSession('crew', { accountId: sess.accountId, vesselCode: sess.vesselCode });
+    if (res.mustChangePw) { showScreen('changepw'); return; }
+    enterCrewApp(lastPage);
+  }
+}
+restoreSession();
 
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(e => console.log('SW:', e)); }
 </script>
