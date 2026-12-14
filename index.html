@@ -1353,6 +1353,21 @@ textarea.inline-prog{width:200px!important;min-height:40px!important;font-size:1
   </div>
 </div>
 
+<!-- 編輯管理員資料 -->
+<div class="modal-overlay" id="modal-admin-profile">
+  <div class="modal" style="width:380px">
+    <div class="modal-title"><i class="ti ti-user-edit"></i> 編輯資料</div>
+    <div class="form-group"><label class="form-label">帳號</label><input type="text" id="adm-pf-id" disabled></div>
+    <div class="form-group"><label class="form-label">身份</label><input type="text" id="adm-pf-level" disabled></div>
+    <div class="form-group"><label class="form-label">姓名</label><input type="text" id="adm-pf-name" maxlength="30" placeholder="例：陳總輪機長" onkeydown="if(event.key==='Enter')submitAdminProfile()"></div>
+    <div class="err-msg" id="adm-pf-err"></div>
+    <div class="modal-actions">
+      <button class="btn btn-sm" onclick="closeModal('modal-admin-profile')">取消</button>
+      <button class="btn btn-sm btn-primary" onclick="submitAdminProfile()"><i class="ti ti-check"></i>儲存</button>
+    </div>
+  </div>
+</div>
+
 <!-- 帳號建立 / 密碼重設結果 -->
 <div class="modal-overlay" id="modal-admin-cred">
   <div class="modal" style="width:420px">
@@ -2567,9 +2582,11 @@ async function loadAdminAccounts() {
     const sid = escHtml(a.accountId);
     let ops = '';
     if (me) {
-      ops = '<button class="btn btn-xs" onclick="openChangeAdminPw(false)"><i class="ti ti-lock"></i>修改密碼</button>';
+      ops = '<button class="btn btn-xs" onclick="openAdminProfile(\'' + sid + '\')"><i class="ti ti-user-edit"></i>編輯資料</button>' +
+        '<button class="btn btn-xs" onclick="openChangeAdminPw(false)"><i class="ti ti-lock"></i>修改密碼</button>';
     } else if (canManage && a.level !== 1) {
-      ops = '<button class="btn btn-xs" onclick="openAdminEditor(\'' + sid + '\')"><i class="ti ti-adjustments"></i>權限</button>' +
+      ops = '<button class="btn btn-xs" onclick="openAdminProfile(\'' + sid + '\')"><i class="ti ti-user-edit"></i>資料</button>' +
+        '<button class="btn btn-xs" onclick="openAdminEditor(\'' + sid + '\')"><i class="ti ti-adjustments"></i>權限</button>' +
         '<button class="btn btn-xs" onclick="resetAdminPw(\'' + sid + '\')"><i class="ti ti-key"></i>重設密碼</button>' +
         (a.status === 'active'
           ? '<button class="btn btn-xs btn-danger" onclick="setAdminStatus(\'' + sid + '\',\'disabled\')"><i class="ti ti-ban"></i>停用</button>'
@@ -2735,6 +2752,37 @@ async function deleteAdminAccount(accountId) {
   const res = await api('deleteAdmin', { operator: currentAdmin.accountId, accountId });
   hideLoading();
   if (!res.success) { alert('失敗：' + res.message); return; }
+  loadAdminAccounts();
+}
+
+// ── 編輯管理員資料（本人；總管理員可編輯所有人）──
+let _adminProfileId = '';
+function openAdminProfile(accountId) {
+  const a = _adminList.find(x => x.accountId === accountId);
+  if (!a) return;
+  _adminProfileId = accountId;
+  document.getElementById('adm-pf-id').value = a.accountId;
+  document.getElementById('adm-pf-level').value = levelLabel(a.level);
+  document.getElementById('adm-pf-name').value = a.name || '';
+  document.getElementById('adm-pf-err').textContent = '';
+  openModal('modal-admin-profile');
+  setTimeout(() => document.getElementById('adm-pf-name').focus(), 100);
+}
+
+async function submitAdminProfile() {
+  const errEl = document.getElementById('adm-pf-err');
+  const name = document.getElementById('adm-pf-name').value.trim();
+  showLoading('儲存中...');
+  const res = await api('updateAdminProfile', { operator: currentAdmin.accountId, accountId: _adminProfileId, name });
+  hideLoading();
+  if (!res.success) { errEl.textContent = res.message || '儲存失敗'; return; }
+  closeModal('modal-admin-profile');
+  if (_adminProfileId === currentAdmin.accountId) {
+    // 更新右上角與分頁標題
+    currentAdmin.name = name;
+    document.getElementById('admin-username').textContent = (name ? name + '（' + currentAdmin.accountId + '）' : currentAdmin.accountId) + '／' + currentAdminRank;
+    setPageTitle((name || currentAdmin.accountId) + '（' + currentAdminRank + '）');
+  }
   loadAdminAccounts();
 }
 
