@@ -244,6 +244,18 @@ textarea.inline-prog{width:200px!important;min-height:40px!important;font-size:1
 .ro-mode table input,.ro-mode table select,.ro-mode table textarea{pointer-events:none;opacity:.55}
 .ro-badge{display:none;font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(243,156,18,0.15);color:var(--warning);margin-left:8px;vertical-align:middle}
 .ro-mode .ro-badge{display:inline-block}
+/* 跑馬燈 */
+.marquee-bar{display:none;align-items:center;gap:10px;background:rgba(243,156,18,0.12);border-bottom:0.5px solid rgba(243,156,18,0.35);color:var(--warning);font-size:13px;height:32px;overflow:hidden;padding-left:14px;flex-shrink:0}
+.marquee-bar.show{display:flex}
+.marquee-bar .ti{flex-shrink:0}
+.marquee-viewport{flex:1;overflow:hidden;position:relative;height:100%}
+.marquee-track{position:absolute;white-space:nowrap;top:50%;transform:translate(100%,-50%);animation:marquee-scroll linear infinite;padding-left:100%}
+@keyframes marquee-scroll{from{transform:translate(0,-50%)}to{transform:translate(-100%,-50%)}}
+.marquee-track span{margin-right:60px}
+.notice-list-item{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bg3);border:0.5px solid var(--border);border-radius:var(--radius);margin-bottom:6px;font-size:13px}
+.notice-list-item span{flex:1}
+.lvl-select{font-size:11px;padding:3px 6px;max-width:190px}
+.login-notice-body{white-space:pre-wrap;line-height:1.7;font-size:14px;max-height:55vh;overflow-y:auto}
 .login-switch-link{font-size:12px;color:var(--text2);text-align:center;margin-top:16px;cursor:pointer}
 .login-switch-link a{color:var(--accent)}
 .login-switch-link a:hover{text-decoration:underline}
@@ -409,6 +421,7 @@ textarea.inline-prog{width:200px!important;min-height:40px!important;font-size:1
 
 <!-- CREW APP -->
 <div id="crew-app" style="display:none;flex-direction:column;height:100vh">
+  <div class="marquee-bar" id="crew-marquee"><i class="ti ti-speakerphone"></i><div class="marquee-viewport"><div class="marquee-track"></div></div></div>
   <div class="offline-banner" id="offline-banner"><i class="ti ti-wifi-off"></i><span>目前離線，資料已暫存，連線後將自動同步。</span></div>
   <div class="topbar">
     <div class="flex gap8"><span class="topbar-logo" id="crew-topbar-logo">OEG<span>.</span>Fleet</span><span class="vessel-chip" id="crew-vessel-chip"></span></div>
@@ -592,6 +605,7 @@ textarea.inline-prog{width:200px!important;min-height:40px!important;font-size:1
 
 <!-- ADMIN APP -->
 <div id="admin-app" style="display:none;flex-direction:column;height:100vh">
+  <div class="marquee-bar" id="admin-marquee"><i class="ti ti-speakerphone"></i><div class="marquee-viewport"><div class="marquee-track"></div></div></div>
   <div class="topbar">
     <div class="flex gap8"><span class="topbar-logo" id="admin-topbar-logo">OEG<span>.</span>Fleet</span><span class="badge badge-pending" style="font-family:var(--font-mono)"><i class="ti ti-shield" style="font-size:11px"></i> ADMIN</span></div>
     <div class="flex gap8"><span class="text-sm text-dim flex gap4"><i class="ti ti-user"></i><span id="admin-username"></span></span><button class="btn btn-sm btn-danger" onclick="doAdminLogout()"><i class="ti ti-logout"></i> 登出</button></div>
@@ -606,12 +620,12 @@ textarea.inline-prog{width:200px!important;min-height:40px!important;font-size:1
       </div>
       <div class="nav-section">
         <div class="nav-label">訂購管理</div>
-        <div class="nav-item" onclick="adminShowPage('orders')" id="ani-orders"><i class="ti ti-clipboard-list"></i>訂購單管理</div>
+        <div class="nav-item" onclick="adminShowPage('orders')" id="ani-orders"><i class="ti ti-clipboard-list"></i>請購管理</div>
         <div class="nav-item" onclick="adminShowPage('delivery-log')" id="ani-delivery-log"><i class="ti ti-package-export"></i>出貨紀錄</div>
       </div>
       <div class="nav-section">
         <div class="nav-label">報修管理</div>
-        <div class="nav-item" onclick="adminShowPage('repairs')" id="ani-repairs"><i class="ti ti-tool"></i>報修單管理</div>
+        <div class="nav-item" onclick="adminShowPage('repairs')" id="ani-repairs"><i class="ti ti-tool"></i>維修申請</div>
       </div>
       <div class="nav-section">
         <div class="nav-label">庫存管理</div>
@@ -641,7 +655,7 @@ textarea.inline-prog{width:200px!important;min-height:40px!important;font-size:1
         <div class="action-bar-right"><button class="btn btn-sm" onclick="loadCrewAccounts()"><i class="ti ti-refresh"></i>重新整理</button></div>
       </div>
       <div id="aab-orders" class="action-bar" style="display:none">
-        <div class="action-bar-left"><div class="action-bar-title">訂購單管理</div><div class="action-bar-sub">審核與更新訂購單狀態</div></div>
+        <div class="action-bar-left"><div class="action-bar-title">請購管理</div><div class="action-bar-sub">審核與更新請購單狀態</div></div>
         <div class="action-bar-right">
           <button class="btn btn-sm btn-primary" id="submit-approvals-btn" style="display:none" onclick="submitAllApprovals()"><i class="ti ti-check"></i>送出審核結果</button>
           <button class="btn btn-sm btn-success" id="submit-order-progress-btn" style="display:none" onclick="submitAllOrderProgress()"><i class="ti ti-send"></i>送出進度更新</button>
@@ -663,7 +677,7 @@ textarea.inline-prog{width:200px!important;min-height:40px!important;font-size:1
         </div>
       </div>
       <div id="aab-repairs" class="action-bar" style="display:none">
-        <div class="action-bar-left"><div class="action-bar-title">報修單管理</div><div class="action-bar-sub">查看與更新報修單狀態</div></div>
+        <div class="action-bar-left"><div class="action-bar-title">維修申請</div><div class="action-bar-sub">查看與更新維修申請狀態</div></div>
         <div class="action-bar-right">
           <button class="btn btn-sm" onclick="toggleSettingsPanel('repair-settings-panel')"><i class="ti ti-settings"></i>狀態／操作設定</button>
           <button class="btn btn-sm btn-primary" id="submit-progress-btn" style="display:none" onclick="submitAllProgress()"><i class="ti ti-send"></i>送出進度更新</button>
@@ -712,7 +726,7 @@ textarea.inline-prog{width:200px!important;min-height:40px!important;font-size:1
         <div class="page active" id="admin-page-admin-accounts">
           <div class="card">
             <table class="data-table">
-              <thead><tr><th>帳號 / 姓名</th><th>層級</th><th>權限（綠=可操作、藍=僅檢視）</th><th>狀態</th><th>操作</th></tr></thead>
+              <thead><tr><th>帳號 / 姓名</th><th>身份</th><th>權限（綠=可操作、藍=僅檢視）</th><th>狀態</th><th>操作</th></tr></thead>
               <tbody id="admin-accounts-tbody"></tbody>
             </table>
           </div>
@@ -848,6 +862,32 @@ textarea.inline-prog{width:200px!important;min-height:40px!important;font-size:1
             <div class="notice notice-info" style="margin-top:16px">
               <i class="ti ti-info-circle"></i>
               <span>LOGO 會顯示在：系統 topbar、登入頁、簽收單左上角。建議使用 PNG 透明背景，寬高比約 3:1 至 4:1。</span>
+            </div>
+          </div>
+
+          <!-- 跑馬燈 -->
+          <div class="card">
+            <div class="card-title"><i class="ti ti-speakerphone"></i>跑馬燈</div>
+            <div class="text-dim text-xs" style="margin-bottom:10px">顯示在船員端與管理後台最上方，多則訊息會依序捲動。沒有訊息時自動隱藏。</div>
+            <div id="marquee-list"></div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <input type="text" id="marquee-input" placeholder="輸入跑馬燈訊息" onkeydown="if(event.key==='Enter')addMarquee()">
+              <button class="btn btn-sm btn-primary" onclick="addMarquee()"><i class="ti ti-plus"></i>新增</button>
+            </div>
+          </div>
+
+          <!-- 登入彈窗公告 -->
+          <div class="card">
+            <div class="card-title"><i class="ti ti-message-exclamation"></i>登入彈窗公告</div>
+            <div class="text-dim text-xs" style="margin-bottom:10px">開啟後，船員與管理員登入時會跳出此公告（用於重要事項）。內容修改後，之前勾選「不再顯示」的人也會重新看到。</div>
+            <label style="display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;font-size:13px">
+              <input type="checkbox" id="notice-enabled" style="width:auto"> 啟用登入公告
+            </label>
+            <div class="form-group" style="margin-bottom:10px"><label class="form-label">標題</label><input type="text" id="notice-title" placeholder="例：重要公告"></div>
+            <div class="form-group" style="margin-bottom:10px"><label class="form-label">內容</label><textarea id="notice-body" rows="5" placeholder="公告內容，可換行"></textarea></div>
+            <div style="display:flex;gap:8px;justify-content:flex-end">
+              <button class="btn btn-sm" onclick="previewLoginNotice()"><i class="ti ti-eye"></i>預覽</button>
+              <button class="btn btn-sm btn-primary" onclick="saveLoginNotice()"><i class="ti ti-check"></i>儲存公告</button>
             </div>
           </div>
 
@@ -1326,6 +1366,18 @@ textarea.inline-prog{width:200px!important;min-height:40px!important;font-size:1
   </div>
 </div>
 
+<!-- 登入公告 -->
+<div class="modal-overlay" id="modal-login-notice" style="z-index:600">
+  <div class="modal" style="width:480px;max-width:94vw">
+    <div class="modal-title"><i class="ti ti-message-exclamation" style="color:var(--warning)"></i> <span id="login-notice-title">公告</span></div>
+    <div class="login-notice-body" id="login-notice-body"></div>
+    <div class="modal-actions" style="justify-content:space-between;align-items:center">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2);cursor:pointer"><input type="checkbox" id="login-notice-hide" style="width:auto">不再顯示此公告</label>
+      <button class="btn btn-sm btn-primary" onclick="closeLoginNotice()"><i class="ti ti-check"></i>我知道了</button>
+    </div>
+  </div>
+</div>
+
 <!-- 修改自己的密碼（首次登入時強制） -->
 <div class="modal-overlay" id="modal-change-admin-pw">
   <div class="modal" style="width:380px">
@@ -1707,6 +1759,7 @@ async function doLogin() {
 }
 
 function enterCrewApp() {
+  _loginNoticeShown = false;
   const v = VESSELS[currentUser.vesselCode];
   document.getElementById('crew-vessel-chip').textContent = currentUser.vesselCode + ' — ' + v.en + ' ' + v.zh;
   const _rankDisp = currentUser.rank ? '／' + currentUser.rank : '';
@@ -2252,7 +2305,7 @@ async function loadSettings(forceRefresh) {
       settings = JSON.parse(cached);
       renderSettingTags();
       updateStatusFilters();
-      applyLogoFromSettings();
+      applyLogoFromSettings(); onSettingsLoaded();
       // 背景靜默更新
       api('getSettings', {}).then(res => {
         if (res.success) {
@@ -2261,7 +2314,7 @@ async function loadSettings(forceRefresh) {
           localStorage.setItem('oeg_settings_cache_time', Date.now().toString());
           renderSettingTags();
           updateStatusFilters();
-          applyLogoFromSettings();
+          applyLogoFromSettings(); onSettingsLoaded();
         }
       });
       return { success: true, data: settings };
@@ -2274,7 +2327,7 @@ async function loadSettings(forceRefresh) {
     localStorage.setItem('oeg_settings_cache_time', Date.now().toString());
     renderSettingTags();
     updateStatusFilters();
-    applyLogoFromSettings();
+    applyLogoFromSettings(); onSettingsLoaded();
   }
   return res;
 }
@@ -2350,7 +2403,10 @@ async function doAdminLogin() {
   currentAdminIsRoot = !!res.isRoot;
   currentAdminRank = res.rank || '';
   currentAdminMaxLevel = res.maxLevel || 4;
+  if (res.levelNames) _levelNames = res.levelNames;
+  if (res.levelDesc) _levelDesc = res.levelDesc;
   _adminLoginPw = password;
+  _loginNoticeShown = false;
   document.getElementById('admin-username').textContent = accountId + '／' + currentAdminRank;
   setPageTitle('Admin');
   showScreen('admin');
@@ -2366,26 +2422,32 @@ async function doAdminLogin() {
 // ============================================================
 // 模組 → 對應頁面；每個模組分「可檢視 view」與「可操作 edit」
 const ADMIN_MODULES = [
-  { key: 'orders',   label: '訂購單管理（含出貨紀錄）', pages: ['orders', 'delivery-log'] },
-  { key: 'repairs',  label: '報修單管理',               pages: ['repairs'] },
-  { key: 'stock',    label: '庫存管理（含異動紀錄）',   pages: ['stock', 'stock-log'] },
-  { key: 'crew',     label: '船員帳號（含待審核）',     pages: ['crew-pending', 'crew-accounts'] },
-  { key: 'settings', label: '系統設定',                 pages: ['sys-settings'] },
-  { key: 'admins',   label: '管理下層管理員',           pages: [] },
+  { key: 'orders',   label: '請購管理',         pages: ['orders'] },
+  { key: 'delivery', label: '出貨紀錄',         pages: ['delivery-log'] },
+  { key: 'repairs',  label: '維修申請',         pages: ['repairs'] },
+  { key: 'stock',    label: '庫存管理',         pages: ['stock'] },
+  { key: 'stocklog', label: '異動紀錄',         pages: ['stock-log'], viewOnly: true },
+  { key: 'settings', label: '系統設定',         pages: ['sys-settings'] },
+  { key: 'crew',     label: '船員帳號（含待審核）', pages: ['crew-pending', 'crew-accounts'] },
+  { key: 'admins',   label: '管理下層管理員',   pages: [], editOnly: true },
 ];
-// 寫入動作需要的權限（前端守門）
+// 寫入動作需要的權限（前端守門；陣列 = 任一即可）
 const ACTION_PERM = {
   updateOrder: 'orders.edit', replyOrder: 'orders.edit', batchUpdateOrder: 'orders.edit',
-  updateDeliveredQty: 'orders.edit', recordDelivery: 'orders.edit', cancelDelivery: 'orders.edit',
-  updateOrderItem: 'orders.edit', deleteOrderItem: 'orders.edit', updateSignedImages: 'orders.edit',
+  recordDelivery: 'orders.edit', updateOrderItem: 'orders.edit', deleteOrderItem: 'orders.edit',
+  updateDeliveredQty: ['orders.edit', 'delivery.edit'], updateSignedImages: ['orders.edit', 'delivery.edit'],
+  cancelDelivery: 'delivery.edit',
   updateRepair: 'repairs.edit', replyRepair: 'repairs.edit', closeRepair: 'repairs.edit',
   addStockItem: 'stock.edit', updateStockItem: 'stock.edit', deleteStockItem: 'stock.edit',
   batchUpdateStockItem: 'stock.edit', stockIn: 'stock.edit', stockOut: 'stock.edit', stockCount: 'stock.edit',
   approveAccount: 'crew.edit', rejectAccount: 'crew.edit', deleteAccount: 'crew.edit', updateAccount: 'crew.edit',
   saveSettings: 'settings.edit',
   createAdmin: 'admins.edit', updateAdminPermissions: 'admins.edit', setAdminStatus: 'admins.edit',
-  resetAdminPassword: 'admins.edit', deleteAdmin: 'admins.edit',
+  resetAdminPassword: 'admins.edit', deleteAdmin: 'admins.edit', setAdminLevel: 'admins.edit',
 };
+let _levelNames = { 1: '總管理員', 2: '二級管理員', 3: '三級管理員', 4: '四級管理員' };
+let _levelDesc  = { 1: '全部權限', 2: '船隊總輪機長', 3: '船舶總船長、輪機長', 4: '船長、輪機長' };
+function levelLabel(lv) { return (_levelNames[lv] || ('第' + lv + '級')) + (lv > 1 && _levelDesc[lv] ? '（' + _levelDesc[lv] + '）' : ''); }
 
 let currentAdminPermissions = []; // 登入後的權限
 let currentAdminIsRoot = false;
@@ -2393,7 +2455,10 @@ let currentAdminRank = '';         // 層級名稱
 let currentAdminMaxLevel = 4;
 let _adminLoginPw = '';            // 首次強制改密碼時帶入目前密碼
 
-function hasAdminPerm(p) { return currentAdminIsRoot || currentAdminPermissions.includes(p); }
+function hasAdminPerm(p) {
+  if (Array.isArray(p)) return p.some(hasAdminPerm);
+  return currentAdminIsRoot || currentAdminPermissions.includes(p);
+}
 
 // 依權限控制選單、唯讀模式，並跳到第一個可用頁面
 function applyAdminPermissions() {
@@ -2440,6 +2505,7 @@ function permChipsHtml(perms, level) {
   if (level === 1) return '<span class="perm-chip ro edit">全部權限</span>';
   const chips = ADMIN_MODULES.map(m => {
     const label = m.label.replace(/（.*）/, '');
+    if (m.editOnly && !perms.includes(m.key + '.edit')) return '';
     if (perms.includes(m.key + '.edit')) return '<span class="perm-chip ro edit">' + label + '</span>';
     if (perms.includes(m.key + '.view')) return '<span class="perm-chip ro active">' + label + '</span>';
     return '';
@@ -2455,6 +2521,8 @@ async function loadAdminAccounts() {
   if (!res.success) { tbody.innerHTML = '<tr><td colspan="5" class="text-dim text-sm" style="padding:10px">載入失敗：' + escHtml(res.message || '') + '</td></tr>'; return; }
   _adminList = res.data || [];
   if (res.maxLevel) currentAdminMaxLevel = res.maxLevel;
+  if (res.levelNames) _levelNames = res.levelNames;
+  if (res.levelDesc) _levelDesc = res.levelDesc;
   const sub = document.getElementById('admin-accounts-sub');
   if (sub) sub.textContent = currentAdminIsRoot ? '全部管理員（依上下層排列）' : '你與你底下的管理員';
 
@@ -2491,7 +2559,7 @@ async function loadAdminAccounts() {
     return '<tr>' +
       '<td>' + indent + '<span class="text-mono">' + sid + '</span>' + (me ? ' <span class="badge badge-info" style="font-size:10px">我</span>' : '') +
         (a.name ? '<div class="text-dim text-xs" style="margin-left:' + (depth * 14) + 'px">' + escHtml(a.name) + '</div>' : '') + '</td>' +
-      '<td><span class="badge ' + (a.level === 1 ? 'badge-pending' : 'badge-info') + '">' + escHtml(a.levelName) + '</span>' +
+      '<td>' + levelCellHtml(a, !me && canManage && a.level !== 1) +
         (a.parentId ? '<div class="text-dim text-xs">上層：' + escHtml(a.parentId) + '</div>' : '') + '</td>' +
       '<td><div class="perm-chip-row">' + permChipsHtml(a.permissions || [], a.level) + '</div></td>' +
       '<td>' + status + (last ? '<div class="text-dim" style="font-size:10px;margin-top:3px;white-space:nowrap">' + escHtml(last) + '</div>' : '') + '</td>' +
@@ -2500,39 +2568,73 @@ async function loadAdminAccounts() {
   }).join('') || '<tr><td colspan="5" class="text-dim text-sm" style="padding:10px">沒有資料</td></tr>';
 }
 
+// 身份欄：可管理的人顯示下拉選單（只能選比自己低的層級）
+function levelCellHtml(a, editable) {
+  if (!editable) {
+    return '<span class="badge ' + (a.level === 1 ? 'badge-pending' : 'badge-info') + '">' + escHtml(_levelNames[a.level] || a.levelName) + '</span>' +
+      (a.level > 1 && _levelDesc[a.level] ? '<div class="text-dim text-xs">' + escHtml(_levelDesc[a.level]) + '</div>' : '');
+  }
+  const myLevel = currentAdmin?.level || 1;
+  let opts = '';
+  for (let lv = myLevel + 1; lv <= currentAdminMaxLevel; lv++) {
+    opts += '<option value="' + lv + '"' + (lv === a.level ? ' selected' : '') + '>' + escHtml(levelLabel(lv)) + '</option>';
+  }
+  return '<select class="lvl-select" onchange="changeAdminLevel(\'' + escHtml(a.accountId) + '\',this)" data-old="' + a.level + '">' + opts + '</select>';
+}
+
+async function changeAdminLevel(accountId, sel) {
+  const level = Number(sel.value);
+  if (!confirm('把「' + accountId + '」的身份改為「' + levelLabel(level) + '」？')) { sel.value = sel.dataset.old; return; }
+  showLoading('更新中...');
+  const res = await api('setAdminLevel', { operator: currentAdmin.accountId, accountId, level });
+  hideLoading();
+  if (!res.success) { alert('失敗：' + res.message); sel.value = sel.dataset.old; return; }
+  loadAdminAccounts();
+}
+
 // 新增（accountId = null）或調整權限
 function openAdminEditor(accountId) {
   _adminEditing = accountId;
   const target = accountId ? _adminList.find(a => a.accountId === accountId) : null;
   const myLevel = currentAdmin?.level || 1;
-  const newLevel = target ? target.level : myLevel + 1;
-  const isLowest = newLevel >= currentAdminMaxLevel;
   document.getElementById('adm-ed-title').textContent = target ? '調整權限：' + accountId : '新增下級管理員';
   document.getElementById('adm-ed-submit').textContent = target ? '儲存' : '建立';
   document.getElementById('adm-ed-new-fields').style.display = target ? 'none' : '';
-  document.getElementById('adm-ed-info').innerHTML = target
-    ? '層級：<b>' + escHtml(target.levelName) + '</b>　上層：' + escHtml(target.parentId || '-') +
-      '<div class="text-dim text-xs" style="margin-top:4px">收回權限時，此人底下各層管理員超出的權限也會一併收回。</div>'
-    : '新帳號層級：<b>第 ' + newLevel + ' 級</b>（你的下一級），上層為你（' + escHtml(currentAdmin.accountId) + '）';
-  if (!target) {
+  if (target) {
+    document.getElementById('adm-ed-info').innerHTML = '身份：<b>' + escHtml(levelLabel(target.level)) + '</b>　上層：' + escHtml(target.parentId || '-') +
+      '<div class="text-dim text-xs" style="margin-top:4px">收回權限時，此人底下各層管理員超出的權限也會一併收回。</div>';
+  } else {
+    let opts = '';
+    for (let lv = myLevel + 1; lv <= currentAdminMaxLevel; lv++) opts += '<option value="' + lv + '">' + escHtml(levelLabel(lv)) + '</option>';
+    document.getElementById('adm-ed-info').innerHTML =
+      '<div class="form-group" style="margin-bottom:6px"><label class="form-label">身份 <span class="req">*</span></label>' +
+      '<select id="adm-ed-level" onchange="renderPermMatrix(Number(this.value), [])">' + opts + '</select></div>' +
+      '<div class="text-dim text-xs">上層為你（' + escHtml(currentAdmin.accountId) + '）</div>';
     document.getElementById('adm-ed-id').value = '';
     document.getElementById('adm-ed-name').value = '';
     document.getElementById('adm-ed-pw').value = genPassword();
   }
-  const cur = target ? (target.permissions || []) : [];
+  renderPermMatrix(target ? target.level : myLevel + 1, target ? (target.permissions || []) : []);
+  document.getElementById('adm-ed-err').textContent = '';
+  openModal('modal-admin-editor');
+}
+
+function renderPermMatrix(level, cur) {
+  // 保留畫面上已勾的項目（切換身份時）
+  if (!cur.length) cur = [...document.querySelectorAll('#adm-ed-perms input:checked')].map(i => i.dataset.perm);
+  const isLowest = level >= currentAdminMaxLevel;
   document.getElementById('adm-ed-perms').innerHTML = ADMIN_MODULES.map(m => {
     const lowestLock = m.key === 'admins' && isLowest;
     const lockView = !hasAdminPerm(m.key + '.view') || lowestLock;
     const lockEdit = !hasAdminPerm(m.key + '.edit') || lowestLock;
     const cell = (kind, locked) => '<td><input type="checkbox" data-perm="' + m.key + '.' + kind + '"' +
-      (cur.includes(m.key + '.' + kind) ? ' checked' : '') + (locked ? ' disabled' : '') +
+      (cur.includes(m.key + '.' + kind) && !locked ? ' checked' : '') + (locked ? ' disabled' : '') +
       ' onchange="onPermMatrixChange(this)"></td>';
     return '<tr class="' + (lockView && lockEdit ? 'locked' : '') + '"><td>' + m.label +
       (lowestLock ? ' <span class="text-dim text-xs">（最低層級不可）</span>' : '') + '</td>' +
-      (m.key === 'admins' ? '<td class="text-dim">—</td>' : cell('view', lockView)) + cell('edit', lockEdit) + '</tr>';
+      (m.editOnly ? '<td class="text-dim">—</td>' : cell('view', lockView)) +
+      (m.viewOnly ? '<td class="text-dim">—</td>' : cell('edit', lockEdit)) + '</tr>';
   }).join('');
-  document.getElementById('adm-ed-err').textContent = '';
-  openModal('modal-admin-editor');
 }
 
 // 勾「可操作」→ 自動勾「可檢視」；取消「可檢視」→ 一併取消「可操作」
@@ -2564,7 +2666,8 @@ async function submitAdminEditor() {
   if (!/^[a-zA-Z0-9]{3,20}$/.test(accountId)) { errEl.textContent = '帳號需為 3～20 位英數字'; return; }
   if (password.length < 6) { errEl.textContent = '初始密碼至少 6 位'; return; }
   showLoading('建立中...');
-  const res = await api('createAdmin', { operator: currentAdmin.accountId, accountId, name, password, permissions });
+  const level = Number(document.getElementById('adm-ed-level')?.value || (currentAdmin.level + 1));
+  const res = await api('createAdmin', { operator: currentAdmin.accountId, accountId, name, password, permissions, level });
   hideLoading();
   if (!res.success) { errEl.textContent = res.message || '建立失敗'; return; }
   closeModal('modal-admin-editor');
@@ -2645,6 +2748,132 @@ async function changeAdminPw() {
   closeModal('modal-change-admin-pw');
   ['adm-pw-old', 'new-adm-pw', 'new-adm-pw2'].forEach(id => document.getElementById(id).value = '');
   alert('密碼已更新');
+}
+
+// ============================================================
+// 跑馬燈 & 登入公告
+// ============================================================
+let _loginNoticeShown = false;
+
+function onSettingsLoaded() {
+  renderMarquee();
+  if (document.getElementById('admin-page-sys-settings')?.classList.contains('active')) { renderMarqueeList(); }
+  maybeShowLoginNotice();
+}
+
+function renderMarquee() {
+  const msgs = (settings.marquee || []).filter(Boolean);
+  ['crew-marquee', 'admin-marquee'].forEach(id => {
+    const bar = document.getElementById(id);
+    if (!bar) return;
+    const top = bar.parentElement.querySelector(':scope > .topbar');
+    if (top && bar.previousElementSibling !== top) top.after(bar);   // 放在頂部列下方
+    bar.classList.toggle('show', msgs.length > 0);
+    const track = bar.querySelector('.marquee-track');
+    track.innerHTML = msgs.map(m => '<span>' + escHtml(m) + '</span>').join('');
+    // 依文字長度調整速度（約每秒 80px）
+    const len = msgs.join('').length * 14 + 800;
+    track.style.animationDuration = Math.max(12, Math.round(len / 80)) + 's';
+  });
+}
+
+function renderMarqueeList() {
+  const el = document.getElementById('marquee-list');
+  if (!el) return;
+  const msgs = settings.marquee || [];
+  const canEdit = hasAdminPerm('settings.edit');
+  el.innerHTML = msgs.length ? msgs.map((m, i) =>
+    '<div class="notice-list-item"><i class="ti ti-speakerphone" style="color:var(--warning)"></i><span>' + escHtml(m) + '</span>' +
+    (canEdit ? '<button class="btn btn-xs btn-danger" onclick="removeMarquee(' + i + ')"><i class="ti ti-trash"></i></button>' : '') + '</div>'
+  ).join('') : '<div class="text-dim text-sm" style="margin-bottom:6px">目前沒有跑馬燈訊息</div>';
+}
+
+async function addMarquee() {
+  const input = document.getElementById('marquee-input');
+  const text = input.value.trim();
+  if (!text) return;
+  const list = [...(settings.marquee || []), text];
+  const res = await api('saveSettings', { settings: { ...settings, marquee: list } });
+  if (!res.success) return;
+  settings.marquee = list;
+  input.value = '';
+  localStorage.setItem('oeg_settings_cache', JSON.stringify(settings));
+  renderMarqueeList(); renderMarquee();
+}
+
+async function removeMarquee(i) {
+  if (!confirm('刪除這則跑馬燈訊息？')) return;
+  const list = (settings.marquee || []).filter((_, idx) => idx !== i);
+  const res = await api('saveSettings', { settings: { ...settings, marquee: list } });
+  if (!res.success) return;
+  settings.marquee = list;
+  localStorage.setItem('oeg_settings_cache', JSON.stringify(settings));
+  renderMarqueeList(); renderMarquee();
+}
+
+function getLoginNotice() {
+  try { return settings.login_notice ? JSON.parse(settings.login_notice) : null; } catch (e) { return null; }
+}
+
+function fillLoginNoticeForm() {
+  const n = getLoginNotice() || {};
+  const en = document.getElementById('notice-enabled');
+  if (!en) return;
+  en.checked = !!n.enabled;
+  document.getElementById('notice-title').value = n.title || '';
+  document.getElementById('notice-body').value = n.body || '';
+}
+
+async function saveLoginNotice() {
+  const notice = {
+    enabled: document.getElementById('notice-enabled').checked,
+    title: document.getElementById('notice-title').value.trim(),
+    body: document.getElementById('notice-body').value.trim(),
+    ver: Date.now()
+  };
+  if (notice.enabled && !notice.body) { alert('請輸入公告內容'); return; }
+  showLoading('儲存中...');
+  const res = await api('saveSettings', { settings: { ...settings, login_notice: JSON.stringify(notice) } });
+  hideLoading();
+  if (!res.success) return;
+  settings.login_notice = JSON.stringify(notice);
+  localStorage.setItem('oeg_settings_cache', JSON.stringify(settings));
+  alert(notice.enabled ? '公告已儲存並啟用' : '公告已儲存（目前未啟用）');
+}
+
+function previewLoginNotice() {
+  openLoginNotice({
+    title: document.getElementById('notice-title').value.trim(),
+    body: document.getElementById('notice-body').value.trim(),
+    ver: 'preview'
+  });
+}
+
+function maybeShowLoginNotice() {
+  if (_loginNoticeShown || (!currentUser && !currentAdmin)) return;
+  const n = getLoginNotice();
+  if (!n || !n.enabled || !n.body) return;
+  let seen = '';
+  try { seen = localStorage.getItem('oeg_notice_seen') || ''; } catch (e) {}
+  if (String(seen) === String(n.ver)) return;
+  _loginNoticeShown = true;
+  openLoginNotice(n);
+}
+
+function openLoginNotice(n) {
+  document.getElementById('login-notice-title').textContent = n.title || '公告';
+  document.getElementById('login-notice-body').textContent = n.body || '';
+  document.getElementById('login-notice-hide').checked = false;
+  document.getElementById('modal-login-notice').dataset.ver = n.ver;
+  openModal('modal-login-notice');
+}
+
+function closeLoginNotice() {
+  const ver = document.getElementById('modal-login-notice').dataset.ver;
+  if (ver !== 'preview' && document.getElementById('login-notice-hide').checked) {
+    try { localStorage.setItem('oeg_notice_seen', ver); } catch (e) {}
+  }
+  closeModal('modal-login-notice');
 }
 
 // ── 動態 title ───────────────────────────────────────────────
@@ -3250,6 +3479,8 @@ let _maintenanceOn = false;
 function initMaintenanceStatus() {
   _maintenanceOn = localStorage.getItem('oeg_maintenance') === 'on';
   renderMaintenanceToggle();
+  renderMarqueeList();
+  fillLoginNoticeForm();
 }
 
 function renderMaintenanceToggle() {
@@ -3279,7 +3510,7 @@ function renderMaintenanceToggle() {
 
 async function toggleMaintenance() {
   // 只有 roach1104 能操作
-  if (!currentAdminIsRoot) { alert('只有總管理員可以控制維護模式'); return; }
+  if (!hasAdminPerm('settings.edit')) { alert('沒有系統設定的操作權限'); return; }
   _maintenanceOn = !_maintenanceOn;
   localStorage.setItem('oeg_maintenance', _maintenanceOn ? 'on' : 'off');
   // 同步到 GAS settings
